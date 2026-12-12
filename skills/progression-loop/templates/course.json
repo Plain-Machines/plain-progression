@@ -1,0 +1,21 @@
+{
+  "topic": "",
+  "slug": "",
+  "goal": "",
+  "level_at_start": "",
+  "settings": {
+    "days": 7,
+    "minutes_per_day": 15,
+    "teaching_style": "story-led",
+    "numbered_lists_in_lessons": false,
+    "run_in_headings": true,
+    "quiz_first": true,
+    "timer": true,
+    "rejected_techniques": []
+  },
+  "curriculum": [],
+  "sessions": [],
+  "weak_spots": [],
+  "detours": [],
+  "final": null
+}
