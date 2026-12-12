@@ -16,7 +16,7 @@ import sys
 
 import update_record as rec
 
-CARD_W, CARD_H = 208, 136
+CARD_W, CARD_H = 208, 152
 GAP_X = 30          # space between cards in a row
 LANE = 36           # least space above each row, where links run
 TRACK = 8           # space between two links in a lane
@@ -67,12 +67,10 @@ def header_line(course, today):
         where = f"All {info['total_days']} days finished"
     else:
         where = f"Day {info['day']} of {info['total_days']}"
-    streak = f"Streak {info['streak']} day{'' if info['streak'] == 1 else 's'}"
-    if info["average_percent"] is None:
-        average = "Average quiz score: no quiz yet"
-    else:
-        average = f"Average quiz score {info['average_percent']}% ({info['quiz_score']} of {info['quiz_asked']})"
-    return f"{where} · {streak} · {average}"
+    done = f"{info['sessions_done']} session{'' if info['sessions_done'] == 1 else 's'} done"
+    back = len(info["revisit_today"])
+    coming = "nothing to revisit today" if not back else f"{back} idea{'' if back == 1 else 's'} to revisit today"
+    return f"{where} · {done} · {coming}"
 
 
 def sources_of(item):
@@ -198,25 +196,18 @@ def draw_node(course, item, layout, today_day, today):
         text = "Builds on day " + ", ".join(str(s) for s in sources)
     else:
         text = "Starting point"
-    out.append(f'<text class="meta" x="12" y="{CARD_H - 28}">{esc(text)}</text>')
+    out.append(f'<text class="meta" x="12" y="{CARD_H - 46}">{esc(text)}</text>')
 
-    quiz = (session or {}).get("quiz")
-    if state == "done" and quiz and quiz.get("asked"):
-        badge = f"Quiz {quiz['score']} of {quiz['asked']}"
-    elif state == "done":
-        badge = "No quiz this day"
-    else:
-        badge = ""
-    if badge:
-        out.append(f'<text class="meta" x="12" y="{CARD_H - 10}">{esc(badge)}</text>')
+    recall = (session or {}).get("recall")
+    if state == "done" and recall and recall.get("asked"):
+        out.append(f'<text class="meta" x="12" y="{CARD_H - 29}">{esc(rec.recall_words(recall).capitalize())}</text>')
 
-    due = [s for s in course["weak_spots"] if s.get("day") == day and rec.is_due(s, today)]
+    due = [s for s in course["revisit"] if s.get("day") == day and rec.is_due(s, today)]
     if due:
-        flag_x = CARD_W - 92
-        flag_y = CARD_H - 22
-        out.append(f'<path class="flag" d="M{flag_x} {flag_y} v14 M{flag_x} {flag_y + 1} l10 3.5 l-10 3.5 z">'
-                   f"<title>Review due: {esc(', '.join(s['idea'] for s in due))}</title></path>")
-        out.append(f'<text class="due" x="{flag_x + 15}" y="{CARD_H - 10}">Review due</text>')
+        flag_y = CARD_H - 23
+        out.append(f'<path class="flag" d="M12 {flag_y} v14 M12 {flag_y + 1} l10 3.5 l-10 3.5 z">'
+                   f"<title>Comes back today: {esc(', '.join(s['idea'] for s in due))}</title></path>")
+        out.append(f'<text class="due" x="28" y="{CARD_H - 11}">Comes back today</text>')
     out.append("</g>")
     return "\n      ".join(out)
 
@@ -249,21 +240,21 @@ def render_svg(course, today):
 def render_html(course, svg, today):
     """The map plus the track record as text, so nothing depends on reading the drawing."""
     rows = []
-    for spot in course["weak_spots"]:
-        due = ", ".join(spot.get("due", [])) or "no review left"
-        mark = "due now" if rec.is_due(spot, today) else ""
+    for spot in course["revisit"]:
+        due = ", ".join(spot.get("due", [])) or "settled"
+        mark = "today" if rec.is_due(spot, today) else ""
         day = f"day {spot['day']}" if spot.get("day") else ""
         rows.append(f"<tr><td>{esc(spot['idea'])}</td><td>{day}</td><td>{esc(due)}</td>"
-                    f"<td>{esc(spot['last_result'])}</td><td>{mark}</td></tr>")
-    weak = ("<table><thead><tr><th>Weak spot</th><th>Taught</th><th>Review dates</th><th>Last result</th>"
-            "<th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>") if rows else "<p>No weak spots.</p>"
+                    f"<td>{esc(rec.RESULT_WORDS[spot['last_result']])}</td><td>{mark}</td></tr>")
+    revisit = ("<table><thead><tr><th>Idea</th><th>Taught</th><th>Comes back</th><th>Last time</th>"
+               "<th></th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>") if rows else "<p>Nothing to revisit.</p>"
     info = rec.stats(course, today)
     facts = [
         ("Sessions done", f"{info['sessions_done']} of {info['total_days']}"),
-        ("Streak", f"{info['streak']} day{'' if info['streak'] == 1 else 's'}"),
-        ("Average quiz score", "no quiz yet" if info["average_percent"] is None else f"{info['average_percent']}%"),
-        ("Total minutes", info["total_minutes"]),
+        ("Minutes so far", info["total_minutes"]),
     ]
+    if info["last_recall"]:
+        facts.append(("Last recall round", rec.recall_words(info["last_recall"])))
     facts_html = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in facts)
     inline_svg = svg[svg.index("<svg"):]
     return f"""<!DOCTYPE html>
@@ -295,8 +286,8 @@ def render_html(course, svg, today):
 {inline_svg}
 </div>
 <dl>{facts_html}</dl>
-<h2>Weak spots</h2>
-<div class="scroll">{weak}</div>
+<h2>To revisit</h2>
+<div class="scroll">{revisit}</div>
 </main>
 </body>
 </html>

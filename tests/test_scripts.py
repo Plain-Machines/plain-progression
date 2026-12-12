@@ -53,10 +53,11 @@ class ScriptTest(unittest.TestCase):
         with open(os.path.join(self.tmp.name, "progression-loop", slug, "course.json"), encoding="utf-8") as handle:
             return json.load(handle)
 
-    def day(self, date, missed=(), score="3"):
+    def day(self, date, not_yet=(), recalled="3", partly="0"):
         self.record("start", "--now", f"{date}T07:00:00")
-        self.record("quiz", "--asked", "3", "--score", score, "--question", f"Question on {date}",
-                    *[arg for idea in missed for arg in ("--missed", idea)], "--now", f"{date}T07:04:00")
+        self.record("recall", "--asked", "3", "--recalled", recalled, "--partly", partly,
+                    "--question", f"Question on {date}",
+                    *[arg for idea in not_yet for arg in ("--not-yet", idea)], "--now", f"{date}T07:04:00")
         self.record("close", "--now", f"{date}T07:15:00", "--data", "-",
                     stdin=json.dumps({"reflection": "r", "output": "o", "feedback": "f"}))
 
@@ -66,7 +67,7 @@ class ScriptTest(unittest.TestCase):
         self.assertEqual(settings["teaching_style"], "story-led")
         self.assertFalse(settings["numbered_lists_in_lessons"])
         self.assertTrue(settings["run_in_headings"])
-        self.assertTrue(settings["quiz_first"])
+        self.assertTrue(settings["recall_first"])
         self.assertTrue(settings["timer"])
         self.assertEqual(settings["days"], 7)
 
@@ -93,8 +94,8 @@ class ScriptTest(unittest.TestCase):
     def test_session_clock_and_minutes(self):
         self.init()
         self.record("start", "--now", "2026-12-12T07:00:00")
-        out = self.record("lap", "--block", "quiz", "--now", "2026-12-12T07:03:40")
-        self.assertIn("Quiz done at 3:40. Lesson now, aim to finish by 10:00.", out)
+        out = self.record("lap", "--block", "recall", "--now", "2026-12-12T07:03:40")
+        self.assertIn("Recall done at 3:40. Lesson now, aim to finish by 10:00.", out)
         out = self.record("lap", "--block", "produce", "--now", "2026-12-12T07:17:30")
         self.assertIn("2:30 over the session budget", out)
         self.record("close", "--now", "2026-12-12T07:18:10", "--reflection", "It's \"quoted\"")
@@ -116,60 +117,60 @@ class ScriptTest(unittest.TestCase):
         out = self.record("start", "--day", "3", ok=False)
         self.assertIn("ahead of the plan", out)
 
-    def test_weak_spot_dates_at_1_3_7_days(self):
+    def test_revisit_dates_at_1_3_7_days(self):
         self.init()
         self.day("2026-12-12")
-        self.day("2026-12-13", missed=["1:Idea 1"], score="2.5")
-        spot = self.course()["weak_spots"][0]
+        self.day("2026-12-13", not_yet=["1:Idea 1"], recalled="2", partly="1")
+        spot = self.course()["revisit"][0]
         self.assertEqual(spot["due"], ["2026-12-14", "2026-12-16", "2026-12-20"])
-        self.assertEqual((spot["day"], spot["first_missed"], spot["last_result"]), (1, "2026-12-13", "missed"))
+        self.assertEqual((spot["day"], spot["first_noted"], spot["last_result"]), (1, "2026-12-13", "not_yet"))
+        self.assertEqual(self.course()["sessions"][1]["recall"],
+                         {"asked": 3, "recalled": 2, "partly": 1, "not_yet": ["Idea 1"],
+                          "questions": ["Question on 2026-12-13"]})
 
-    def test_correct_review_pushes_out_and_miss_resets(self):
+    def test_recalled_pushes_out_and_not_yet_starts_over(self):
         self.init()
         self.day("2026-12-12")
-        self.day("2026-12-13", missed=["1:Idea 1"], score="2")
-        self.record("weak", "review", "--idea", "Idea 1", "--result", "correct", "--now", "2026-12-14")
-        self.assertEqual(self.course()["weak_spots"][0]["due"], ["2026-12-16", "2026-12-20"])
-        self.record("weak", "review", "--idea", "idea 1", "--result", "missed", "--now", "2026-12-16")
-        spot = self.course()["weak_spots"][0]
+        self.day("2026-12-13", not_yet=["1:Idea 1"], recalled="2")
+        self.record("revisit", "review", "--idea", "Idea 1", "--result", "recalled", "--now", "2026-12-14")
+        self.assertEqual(self.course()["revisit"][0]["due"], ["2026-12-16", "2026-12-20"])
+        self.record("revisit", "review", "--idea", "idea 1", "--result", "not_yet", "--now", "2026-12-16")
+        spot = self.course()["revisit"][0]
         self.assertEqual(spot["due"], ["2026-12-17", "2026-12-19", "2026-12-23"])
-        self.assertEqual(spot["first_missed"], "2026-12-13")
-        self.assertEqual(len(self.course()["weak_spots"]), 1)
+        self.assertEqual(spot["first_noted"], "2026-12-13")
+        self.assertEqual(len(self.course()["revisit"]), 1)
 
-    def test_unasked_items_are_due_at_the_next_session(self):
+    def test_unasked_items_come_back_at_the_next_session(self):
         self.init()
         self.day("2026-12-12")
         self.record("start", "--now", "2026-12-13T07:00:00")
-        self.record("quiz", "--asked", "2", "--score", "2", "--unasked", "1:Idea 1", "--now", "2026-12-13T07:03:00")
+        self.record("recall", "--asked", "2", "--recalled", "2", "--unasked", "1:Idea 1", "--now", "2026-12-13T07:03:00")
         status = json.loads(self.record("status", "--json", "--now", "2026-12-14"))
-        self.assertEqual(status["weak_spots_due"], ["Idea 1"])
+        self.assertEqual(status["revisit_today"], ["Idea 1"])
 
-    def test_scores_go_in_halves(self):
+    def test_recall_counts_must_add_up(self):
         self.init()
         self.record("start")
-        self.assertIn("halves", self.record("quiz", "--asked", "3", "--score", "2.3", ok=False))
-        self.assertIn("out of range", self.record("quiz", "--asked", "3", "--score", "3.5", ok=False))
+        self.assertIn("more than", self.record("recall", "--asked", "3", "--recalled", "3", "--partly", "1", ok=False))
 
-    def test_streak_and_average(self):
+    def test_record_has_no_streak_percent_or_average(self):
         self.init()
-        self.day("2026-12-12", score="3")
-        self.day("2026-12-13", score="2.5")
-        self.day("2026-12-14", score="2")
-        status = json.loads(self.record("status", "--json", "--now", "2026-12-14"))
-        self.assertEqual(status["streak"], 3)
-        self.assertEqual((status["quiz_score"], status["quiz_asked"], status["average_percent"]), (7.5, 9, 83))
-        self.assertEqual(status["total_minutes"], 45)
-        self.assertEqual(json.loads(self.record("status", "--json", "--now", "2026-12-15"))["streak"], 3)
-        self.assertEqual(json.loads(self.record("status", "--json", "--now", "2026-12-16"))["streak"], 0)
+        self.day("2026-12-12", recalled="3")
+        self.day("2026-12-13", recalled="1", partly="1", not_yet=["1:Idea 1"])
+        status = self.record("status", "--now", "2026-12-20")
+        self.assertIn("Last recall round: 1 of 3 recalled, 1 partly", status)
+        self.assertIn("Sessions done: 2 · Minutes so far: 30", status)
+        everything = (status + self.record("status", "--json", "--now", "2026-12-20")
+                      + json.dumps(self.course())).lower()
+        for word in ("streak", "%", "average", "score", "quiz", "weak", "missed", "fail"):
+            self.assertNotIn(word, everything)
 
-    def test_gap_breaks_streak_and_asks_for_review(self):
+    def test_days_away_ask_for_a_look_back(self):
         self.init()
         self.day("2026-12-12")
         self.day("2026-12-13")
         out = self.record("start", "--now", "2026-12-17T07:00:00")
-        self.assertIn("Gap of 4 days", out)
-        self.record("close", "--now", "2026-12-17T07:15:00")
-        self.assertEqual(json.loads(self.record("status", "--json", "--now", "2026-12-17"))["streak"], 1)
+        self.assertIn("4 days since the last session: open with a short look back at day 2.", out)
 
     def test_skip_detour_reject_and_final(self):
         self.init(5)
@@ -179,15 +180,16 @@ class ScriptTest(unittest.TestCase):
         self.record("reject", "--technique", "memory palace")
         for date in ("2026-12-14", "2026-12-15", "2026-12-16"):
             self.day(date)
-        self.assertIn("final quiz", self.record("start", ok=False))
+        self.assertIn("final review", self.record("start", ok=False))
         self.record("final", "--now", "2026-12-17", "--data", "-", stdin=json.dumps(
-            {"asked": 10, "score": 8.5, "strongest": ["Idea 1"], "weakest": ["Idea 3"]}))
+            {"asked": 10, "recalled": 8, "partly": 1, "holding": ["Idea 1"], "to_revisit": ["Idea 3"]}))
         course = self.course()
         self.assertEqual(course["sessions"][1]["status"], "skipped")
         self.assertEqual(course["detours"][0]["after_day"], 1)
         self.assertEqual(course["settings"]["rejected_techniques"], ["memory palace"])
         self.assertEqual(course["final"]["review_plan"], ["2026-12-18", "2026-12-20", "2026-12-24", "2027-01-16"])
-        self.assertIn("final quiz done", self.record("status"))
+        self.assertEqual(course["final"]["holding"], ["Idea 1"])
+        self.assertIn("final review done", self.record("status"))
 
     def test_two_courses_need_a_path(self):
         self.init(5, "First")
@@ -230,18 +232,21 @@ class ScriptTest(unittest.TestCase):
                 self.assertEqual(len(links) - 1, expected)   # one more arrow sits in the legend
                 self.assertTrue(os.path.exists(os.path.join(self.tmp.name, folder, "progress-map.html")))
 
-    def test_map_flags_a_due_review(self):
+    def test_map_flags_an_idea_that_comes_back(self):
         self.init()
         self.day("2026-12-12")
-        self.day("2026-12-13", missed=["1:Idea 1"], score="2")
+        self.day("2026-12-13", not_yet=["1:Idea 1"], recalled="2")
+        path = os.path.join(self.tmp.name, "progression-loop", "test-topic", "progress-map.svg")
         self.run_script(RENDER, "--now", "2026-12-13")
-        svg = read(os.path.join(self.tmp.name, "progression-loop", "test-topic", "progress-map.svg"))
-        self.assertNotIn("Review due</text>\n      </g>", svg)
+        self.assertNotIn('<text class="due"', read(path).split("-->", 1)[1])
         out = self.run_script(RENDER, "--now", "2026-12-14")
-        svg = read(os.path.join(self.tmp.name, "progression-loop", "test-topic", "progress-map.svg"))
+        svg = read(path).split("-->", 1)[1]
         self.assertIn('<text class="due"', svg)
-        self.assertIn("Quiz 2 of 3", svg)
-        self.assertIn("Day 3 of 7 · Streak 2 days · Average quiz score 83% (5 of 6)", out)
+        self.assertIn("2 of 3 recalled", svg)
+        self.assertIn("Day 3 of 7 · 2 sessions done · 1 idea to revisit today", out)
+        page = read(path.replace(".svg", ".html")).lower()
+        for word in ("streak", "%;", "average", "score", "quiz", "weak"):
+            self.assertNotIn(word, svg.lower() + page.split("</style>")[-1])
 
     def test_map_text_is_never_smaller_than_11_5_px(self):
         import re

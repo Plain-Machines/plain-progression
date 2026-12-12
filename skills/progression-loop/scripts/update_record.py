@@ -10,12 +10,12 @@ Usage (run from the learner's working folder):
     update_record.py init --topic "Storytelling" --goal "..." --level beginner \
         --curriculum curriculum.json
     update_record.py start            start (or resume) the next planned day
-    update_record.py lap --block quiz record the end of a block, print the clock
-    update_record.py quiz --asked 3 --score 2.5 --missed "1:log vs story"
-    update_record.py weak add --idea "log vs story" --day 1
-    update_record.py weak review --idea "log vs story" --result correct
+    update_record.py lap --block recall   record the end of a block, print the clock
+    update_record.py recall --asked 3 --recalled 2 --partly 1 --not-yet "1:log vs story"
+    update_record.py revisit add --idea "log vs story" --day 1
+    update_record.py revisit review --idea "log vs story" --result recalled
     update_record.py close --data -   close the session (JSON on stdin)
-    update_record.py status           day, streak, average score, weak spots
+    update_record.py status           day, sessions done, ideas to revisit
 
 Run any command with -h for its options.
 """
@@ -29,12 +29,12 @@ import re
 import sys
 import tempfile
 
-REVIEW_GAPS = (1, 3, 7)            # days after a miss, inside the course
-FINAL_REVIEW_GAPS = (1, 3, 7, 30)  # days after the final quiz
+REVIEW_GAPS = (1, 3, 7)            # days until an idea comes back, inside the course
+FINAL_REVIEW_GAPS = (1, 3, 7, 30)  # days after the final review
 STATUSES = ("planned", "in_progress", "done", "skipped")
-RESULTS = ("missed", "correct", "unasked")
+RESULTS = ("not_yet", "recalled", "unasked")
 # Block budgets in minutes for a 15-minute session; scaled to minutes_per_day.
-BLOCKS = (("open", 1), ("quiz", 3), ("lesson", 6), ("reflect", 2), ("produce", 3))
+BLOCKS = (("open", 1), ("recall", 3), ("lesson", 6), ("reflect", 2), ("produce", 3))
 BASE_MINUTES = 15
 DEFAULT_ROOT = "progression-loop"
 
@@ -49,20 +49,20 @@ DEFAULT_COURSE = {
         "teaching_style": "story-led",
         "numbered_lists_in_lessons": False,
         "run_in_headings": True,
-        "quiz_first": True,
+        "recall_first": True,
         "timer": True,
         "rejected_techniques": [],
     },
     "curriculum": [],
     "sessions": [],
-    "weak_spots": [],
+    "revisit": [],
     "detours": [],
     "final": None,
 }
 
 
 class RecordError(Exception):
-    """A problem the learner or Claude can fix; printed without a traceback."""
+    """A problem the learner or the agent can fix; printed without a traceback."""
 
 
 # ---------------------------------------------------------------- helpers
@@ -143,7 +143,7 @@ def save_course(path, course):
 def validate(course):
     if not isinstance(course, dict):
         raise RecordError("The course file must hold one JSON object.")
-    for key in ("topic", "settings", "curriculum", "sessions", "weak_spots"):
+    for key in ("topic", "settings", "curriculum", "sessions", "revisit"):
         if key not in course:
             raise RecordError(f"The course file is missing '{key}'.")
     validate_curriculum(course["curriculum"])
@@ -157,14 +157,14 @@ def validate(course):
         if session["day"] in seen:
             raise RecordError(f"Day {session['day']} has more than one session entry.")
         seen.add(session["day"])
-        quiz = session.get("quiz")
-        if quiz:
-            check_score(quiz.get("asked", 0), quiz.get("score", 0))
-    for spot in course["weak_spots"]:
+        recall = session.get("recall")
+        if recall:
+            check_recall(recall.get("asked", 0), recall.get("recalled", 0), recall.get("partly", 0))
+    for spot in course["revisit"]:
         if not spot.get("idea"):
-            raise RecordError("Every weak spot needs an 'idea'.")
+            raise RecordError("Every idea to revisit needs an 'idea'.")
         if spot.get("last_result") not in RESULTS:
-            raise RecordError(f"Weak spot {spot['idea']!r}: last_result must be one of {', '.join(RESULTS)}.")
+            raise RecordError(f"Idea {spot['idea']!r}: last_result must be one of {', '.join(RESULTS)}.")
         for due in spot.get("due", []):
             parse_date(due)
 
@@ -186,11 +186,12 @@ def validate_curriculum(curriculum):
                 )
 
 
-def check_score(asked, score):
-    if asked < 0 or score < 0 or score > asked:
-        raise RecordError(f"Quiz score {score} of {asked} is out of range.")
-    if (score * 2) != int(score * 2):
-        raise RecordError("Quiz scores go in halves (0, 0.5, 1, 1.5...).")
+def check_recall(asked, recalled, partly):
+    for value in (asked, recalled, partly):
+        if not isinstance(value, int) or value < 0:
+            raise RecordError("--asked, --recalled and --partly are whole numbers, 0 or more.")
+    if recalled + partly > asked:
+        raise RecordError(f"{recalled} recalled plus {partly} partly is more than the {asked} asked.")
 
 
 def read_data(source):
@@ -218,7 +219,7 @@ def split_day(text):
 
 
 def number(value):
-    """Keep whole scores as ints so the file reads 3, not 3.0."""
+    """Keep whole numbers as ints so the file reads 3, not 3.0."""
     return int(value) if float(value) == int(value) else float(value)
 
 
@@ -243,32 +244,20 @@ def current_day(course):
     return None
 
 
-def streak(course, today):
-    """Consecutive calendar days with a finished session, counted back from the latest one.
-
-    The streak is 0 once a full day has passed with no session.
-    """
-    dates = sorted({parse_date(s["date"]) for s in course["sessions"] if s["status"] == "done" and s.get("date")})
-    if not dates or (today - dates[-1]).days > 1:
-        return 0
-    count = 1
-    for later, earlier in zip(reversed(dates), reversed(dates[:-1])):
-        if (later - earlier).days != 1:
-            break
-        count += 1
-    return count
+def last_recall(course):
+    """The most recent recall round of a finished session, or None."""
+    for session in sorted(course["sessions"], key=lambda s: s["day"], reverse=True):
+        if session["status"] == "done" and (session.get("recall") or {}).get("asked"):
+            return session["recall"]
+    return None
 
 
-def average_score(course):
-    """(total score, total asked, percent or None) over finished sessions that had a quiz."""
-    asked = score = 0
-    for session in course["sessions"]:
-        quiz = session.get("quiz")
-        if session["status"] == "done" and quiz and quiz.get("asked"):
-            asked += quiz["asked"]
-            score += quiz["score"]
-    percent = round(100 * score / asked) if asked else None
-    return number(score), asked, percent
+def recall_words(recall):
+    """'2 of 3 recalled, 1 partly': counts in plain words, never a percentage."""
+    text = f"{recall.get('recalled', 0)} of {recall['asked']} recalled"
+    if recall.get("partly"):
+        text += f", {recall['partly']} partly"
+    return text
 
 
 def is_due(spot, today):
@@ -278,20 +267,18 @@ def is_due(spot, today):
 
 
 def stats(course, today):
-    score, asked, percent = average_score(course)
     done = [s for s in course["sessions"] if s["status"] == "done"]
+    dates = [parse_date(s["date"]) for s in done if s.get("date")]
     return {
         "topic": course["topic"],
         "day": current_day(course),
         "total_days": len(course["curriculum"]),
         "sessions_done": len(done),
         "sessions_skipped": len([s for s in course["sessions"] if s["status"] == "skipped"]),
-        "streak": streak(course, today),
-        "quiz_score": score,
-        "quiz_asked": asked,
-        "average_percent": percent,
+        "last_session": max(dates).isoformat() if dates else None,
+        "last_recall": last_recall(course),
         "total_minutes": number(sum(s.get("minutes_used") or 0 for s in done)),
-        "weak_spots_due": [s["idea"] for s in course["weak_spots"] if is_due(s, today)],
+        "revisit_today": [s["idea"] for s in course["revisit"] if is_due(s, today)],
         "final_done": course.get("final") is not None,
     }
 
@@ -300,12 +287,13 @@ def due_dates(start, gaps=REVIEW_GAPS):
     return [(start + dt.timedelta(days=gap)).isoformat() for gap in gaps]
 
 
-def add_weak_spot(course, idea, today, day=None, result="missed"):
-    """Add a missed idea with reviews at 1, 3 and 7 days; a repeat miss resets the dates."""
-    spot = next((s for s in course["weak_spots"] if s["idea"].lower() == idea.lower()), None)
+def add_revisit(course, idea, today, day=None, result="not_yet"):
+    """Note an idea that did not come back yet; it returns at 1, 3 and 7 days.
+    If it slips again, the dates start over."""
+    spot = next((s for s in course["revisit"] if s["idea"].lower() == idea.lower()), None)
     if spot is None:
-        spot = {"idea": idea, "first_missed": today.isoformat()}
-        course["weak_spots"].append(spot)
+        spot = {"idea": idea, "first_noted": today.isoformat()}
+        course["revisit"].append(spot)
     if day is not None:
         spot["day"] = day
     spot["due"] = [today.isoformat()] if result == "unasked" else due_dates(today)
@@ -313,18 +301,18 @@ def add_weak_spot(course, idea, today, day=None, result="missed"):
     return spot
 
 
-def review_weak_spot(course, idea, result, today):
-    """A correct answer drops the dates that have come due, so the next review is the later one.
-    A miss resets the dates to 1, 3 and 7 days from today."""
-    spot = next((s for s in course["weak_spots"] if s["idea"].lower() == idea.lower()), None)
+def review_revisit(course, idea, result, today):
+    """Recalled: the dates that have come are dropped, so the next look is the later one.
+    Not yet: the dates start over at 1, 3 and 7 days from today."""
+    spot = next((s for s in course["revisit"] if s["idea"].lower() == idea.lower()), None)
     if spot is None:
-        raise RecordError(f"No weak spot named {idea!r}. Use 'weak list' to see them.")
-    if result == "missed":
+        raise RecordError(f"No idea named {idea!r} on the revisit list. Use 'revisit list' to see it.")
+    if result == "not_yet":
         spot["due"] = due_dates(today)
     else:
         due = spot.get("due", [])
         later = [d for d in due if parse_date(d) > today]
-        if len(later) == len(due) and due:   # reviewed early: still counts as one review
+        if len(later) == len(due) and due:   # looked at early: still counts as one review
             later = due[1:]
         spot["due"] = later
     spot["last_result"] = result
@@ -339,34 +327,34 @@ def block_budgets(course):
 
 # ---------------------------------------------------------------- printing
 
+RESULT_WORDS = {"not_yet": "not yet", "recalled": "recalled", "unasked": "not asked yet"}
+
+
+def revisit_lines(course, today):
+    if not course["revisit"]:
+        return ["To revisit: nothing"]
+    lines = ["To revisit:"]
+    for spot in course["revisit"]:
+        where = f" (day {spot['day']})" if spot.get("day") else ""
+        due = ("comes back " + ", ".join(spot["due"])) if spot.get("due") else "settled, no date left"
+        flag = "  [TODAY]" if is_due(spot, today) else ""
+        lines.append(f"  - {spot['idea']}{where}: {due}; last time: {RESULT_WORDS[spot['last_result']]}{flag}")
+    return lines
+
+
 def status_lines(course, today):
     info = stats(course, today)
     lines = []
     if info["day"] is None:
         head = f"{info['topic']}: all {info['total_days']} days finished"
-        head += " · final quiz done" if info["final_done"] else " · final quiz still open"
+        head += " · final review done" if info["final_done"] else " · final review still open"
     else:
         head = f"{info['topic']}: day {info['day']} of {info['total_days']}"
     lines.append(head)
-    if info["average_percent"] is None:
-        average = "no quiz yet"
-    else:
-        average = f"{info['average_percent']}% ({info['quiz_score']} of {info['quiz_asked']})"
-    lines.append(
-        f"Sessions done: {info['sessions_done']} · Streak: {info['streak']} "
-        f"day{'' if info['streak'] == 1 else 's'} · Average quiz score: {average}"
-    )
-    lines.append(f"Total minutes: {info['total_minutes']}")
-    if course["weak_spots"]:
-        lines.append("Weak spots:")
-        for spot in course["weak_spots"]:
-            where = f" (day {spot['day']})" if spot.get("day") else ""
-            due = ", ".join(spot.get("due", [])) or "no review left"
-            flag = "  [DUE]" if is_due(spot, today) else ""
-            lines.append(f"  - {spot['idea']}{where}: due {due}; last result: {spot['last_result']}{flag}")
-    else:
-        lines.append("Weak spots: none")
-    return lines
+    lines.append(f"Sessions done: {info['sessions_done']} · Minutes so far: {info['total_minutes']}")
+    if info["last_recall"]:
+        lines.append(f"Last recall round: {recall_words(info['last_recall'])}")
+    return lines + revisit_lines(course, today)
 
 
 # ---------------------------------------------------------------- commands
@@ -395,7 +383,7 @@ def cmd_init(args, now):
     settings["teaching_style"] = args.style
     settings["numbered_lists_in_lessons"] = args.numbered_lists
     settings["run_in_headings"] = not args.no_run_in_headings
-    settings["quiz_first"] = not args.no_quiz_first
+    settings["recall_first"] = not args.no_recall_first
     settings["timer"] = not args.no_timer
     course["curriculum"] = curriculum
     save_course(path, course)
@@ -411,7 +399,7 @@ def cmd_start(args, now):
     today = now.date()
     upcoming = current_day(course)
     if upcoming is None:
-        raise RecordError("Every day is done or skipped. Run the final quiz (templates/final-exam.md).")
+        raise RecordError("Every day is done or skipped. Run the final review (templates/final-review.md).")
     day = args.day or upcoming
     if day > upcoming:
         raise RecordError(
@@ -438,13 +426,14 @@ def cmd_start(args, now):
     print(f"{verb} day {day}: {item['title']} (idea: {item['idea']})")
     if done_dates and (today - max(done_dates)).days > 1:
         last = max(s["day"] for s in course["sessions"] if s["status"] == "done")
-        print(f"Gap of {(today - max(done_dates)).days} days since the last session: "
-              f"open with a quick-fire review of day {last}.")
+        print(f"{(today - max(done_dates)).days} days since the last session: "
+              f"open with a short look back at day {last}.")
     if day == 1:
-        print("Quiz: none on day 1; open with the diagnostic result.")
+        print("Recall round: none on day 1; open with what the starting questions showed.")
     else:
-        due = [s["idea"] for s in course["weak_spots"] if is_due(s, today)]
-        print(("Quiz: draw from day 1" if day == 2 else f"Quiz: draw from days 1 to {day - 1}") + (f"; weak spots due: {', '.join(due)}" if due else "; no weak spot due"))
+        due = [s["idea"] for s in course["revisit"] if is_due(s, today)]
+        print(("Recall round: draw from day 1" if day == 2 else f"Recall round: draw from days 1 to {day - 1}")
+              + (f"; coming back today: {', '.join(due)}" if due else "; nothing on the revisit list is due"))
     if course["settings"].get("timer", True):
         total = 0
         plan = []
@@ -482,11 +471,11 @@ def cmd_lap(args, now):
         line += f" {clock(total - elapsed)} left in the session."
     else:
         line += (f" {clock(elapsed - total)} over the session budget: shorten the lesson, then the "
-                 "reflection; never cut the quiz or the produce block.")
+                 "reflection; never cut the recall round or the produce block.")
     print(line)
 
 
-def cmd_quiz(args, now):
+def cmd_recall(args, now):
     path = resolve_course(args.course)
     course = load_course(path)
     today = now.date()
@@ -495,55 +484,55 @@ def cmd_quiz(args, now):
         raise RecordError("No session in progress. Run 'start' first.")
     data = read_data(args.data)
     asked = data.get("asked", args.asked)
-    score = data.get("score", args.score)
-    if asked is None or score is None:
-        raise RecordError("Give --asked and --score (or both in --data).")
-    check_score(asked, score)
-    missed = [(m["idea"], m.get("day")) if isinstance(m, dict) else split_day(m)
-              for m in data.get("missed", [])] + [split_day(m) for m in args.missed]
-    unasked = [(m["idea"], m.get("day")) if isinstance(m, dict) else split_day(m)
-               for m in data.get("unasked", [])] + [split_day(m) for m in args.unasked]
-    correct = list(data.get("correct_reviews", [])) + list(args.correct)
+    recalled = data.get("recalled", args.recalled)
+    partly = data.get("partly", args.partly) or 0
+    if asked is None or recalled is None:
+        raise RecordError("Give --asked and --recalled (or both in --data).")
+    check_recall(asked, recalled, partly)
+    pair = lambda m: (m["idea"], m.get("day")) if isinstance(m, dict) else split_day(m)
+    not_yet = [pair(m) for m in list(data.get("not_yet", [])) + list(args.not_yet)]
+    unasked = [pair(m) for m in list(data.get("unasked", [])) + list(args.unasked)]
+    held = list(data.get("held", [])) + list(args.held)
     questions = list(data.get("questions", [])) + list(args.question)
 
-    quiz = {"asked": asked, "score": number(score), "missed": [idea for idea, _ in missed]}
+    recall = {"asked": asked, "recalled": recalled, "partly": partly, "not_yet": [idea for idea, _ in not_yet]}
     if questions:
-        quiz["questions"] = questions
-    session["quiz"] = quiz
-    for idea, day in missed:
-        add_weak_spot(course, idea, today, day, "missed")
+        recall["questions"] = questions
+    session["recall"] = recall
+    for idea, day in not_yet:
+        add_revisit(course, idea, today, day, "not_yet")
     for idea, day in unasked:
-        add_weak_spot(course, idea, today, day, "unasked")
-    for idea in correct:
-        review_weak_spot(course, idea, "correct", today)
+        add_revisit(course, idea, today, day, "unasked")
+    for idea in held:
+        review_revisit(course, idea, "recalled", today)
     save_course(path, course)
-    print(f"Quiz saved for day {session['day']}: {number(score)} of {asked}.")
-    for idea, _ in missed:
-        spot = next(s for s in course["weak_spots"] if s["idea"].lower() == idea.lower())
-        print(f"  Weak spot: {idea} · review on {', '.join(spot['due'])}")
+    print(f"Recall round saved for day {session['day']}: {recall_words(recall)}.")
+    find = lambda idea: next(s for s in course["revisit"] if s["idea"].lower() == idea.lower())
+    for idea, _ in not_yet:
+        print(f"  Not yet: {idea} · it comes back on {', '.join(find(idea)['due'])}")
     for idea, _ in unasked:
-        print(f"  Not asked yet: {idea} · ask it at the next session's quiz")
-    for idea in correct:
-        spot = next(s for s in course["weak_spots"] if s["idea"].lower() == idea.lower())
-        print(f"  Reviewed correctly: {idea} · next review {spot['due'][0] if spot['due'] else 'none left'}")
+        print(f"  Not asked yet: {idea} · ask it at the next session")
+    for idea in held:
+        due = find(idea)["due"]
+        print(f"  Came back: {idea} · " + (f"next look {due[0]}" if due else "settled, no date left"))
 
 
-def cmd_weak(args, now):
+def cmd_revisit(args, now):
     path = resolve_course(args.course)
     course = load_course(path)
     today = now.date()
     if args.action == "list":
-        print("\n".join(status_lines(course, today)[3:]))
+        print("\n".join(revisit_lines(course, today)))
         return
     if not args.idea:
         raise RecordError("Give the idea with --idea.")
     if args.action == "add":
-        spot = add_weak_spot(course, args.idea, today, args.day, "missed")
-        print(f"Weak spot added: {spot['idea']} · review on {', '.join(spot['due'])}")
+        spot = add_revisit(course, args.idea, today, args.day, "not_yet")
+        print(f"On the revisit list: {spot['idea']} · it comes back on {', '.join(spot['due'])}")
     else:
-        spot = review_weak_spot(course, args.idea, args.result, today)
-        print(f"Weak spot {spot['idea']}: {args.result} · " +
-              (f"next review {', '.join(spot['due'])}" if spot["due"] else "no review left"))
+        spot = review_revisit(course, args.idea, args.result, today)
+        print(f"{spot['idea']}: {RESULT_WORDS[args.result]} · " +
+              (f"next look {', '.join(spot['due'])}" if spot["due"] else "settled, no date left"))
     save_course(path, course)
 
 
@@ -564,9 +553,9 @@ def cmd_close(args, now):
             compression[key] = getattr(args, key)
     if compression:
         session["compression"] = compression
-    seeds = list(data.get("quiz_seeds", [])) + list(args.seed)
+    seeds = list(data.get("recall_seeds", [])) + list(args.seed)
     if seeds:
-        session["quiz_seeds"] = seeds
+        session["recall_seeds"] = seeds
     minutes = data.get("minutes_used", args.minutes)
     if minutes is None and session.get("started_at"):
         elapsed = (now - dt.datetime.fromisoformat(session["started_at"])).total_seconds()
@@ -581,7 +570,7 @@ def cmd_close(args, now):
     print("\n".join(status_lines(course, now.date())))
     upcoming = current_day(course)
     if upcoming is None:
-        print("That was the last lesson. Next: the final quiz.")
+        print("That was the last lesson. Next: the final review.")
     else:
         item = course["curriculum"][upcoming - 1]
         print(f"Next: day {upcoming}, {item['title']} (idea: {item['idea']}).")
@@ -602,7 +591,7 @@ def cmd_skip(args, now):
         course["sessions"].sort(key=lambda s: s["day"])
     session.update(date=now.date().isoformat(), status="skipped")
     save_course(path, course)
-    print(f"Day {day} marked skipped. Its ideas are not quizzed until they are taught.")
+    print(f"Day {day} marked skipped. Its idea is not asked about until it is taught.")
 
 
 def cmd_detour(args, now):
@@ -648,23 +637,25 @@ def cmd_final(args, now):
     course = load_course(path)
     data = read_data(args.data)
     asked = data.get("asked", args.asked)
-    score = data.get("score", args.score)
-    if asked is None or score is None:
-        raise RecordError("Give --asked and --score (or both in --data).")
-    check_score(asked, score)
+    recalled = data.get("recalled", args.recalled)
+    partly = data.get("partly", args.partly) or 0
+    if asked is None or recalled is None:
+        raise RecordError("Give --asked and --recalled (or both in --data).")
+    check_recall(asked, recalled, partly)
     today = now.date()
     course["final"] = {
         "date": today.isoformat(),
         "asked": asked,
-        "score": number(score),
+        "recalled": recalled,
+        "partly": partly,
         "by_day": data.get("by_day", []),
-        "strongest": data.get("strongest", []),
-        "weakest": data.get("weakest", []),
+        "holding": data.get("holding", []),
+        "to_revisit": data.get("to_revisit", []),
         "review_plan": due_dates(today, FINAL_REVIEW_GAPS),
     }
     save_course(path, course)
-    print(f"Final quiz saved: {number(score)} of {asked}.")
-    print("Spaced review plan: " + ", ".join(course["final"]["review_plan"]))
+    print(f"Final review saved: {recall_words(course['final'])}.")
+    print("Come back on: " + ", ".join(course["final"]["review_plan"]))
 
 
 def cmd_status(args, now):
@@ -694,7 +685,7 @@ def build_parser():
     p.add_argument("--style", default="story-led", help="teaching_style (default story-led)")
     p.add_argument("--numbered-lists", action="store_true", help="allow numbered lists in lessons")
     p.add_argument("--no-run-in-headings", action="store_true")
-    p.add_argument("--no-quiz-first", action="store_true")
+    p.add_argument("--no-recall-first", action="store_true")
     p.add_argument("--no-timer", action="store_true")
     p.add_argument("--curriculum", required=True, help="JSON list of days (file, or - for stdin)")
     p.add_argument("--root", default=DEFAULT_ROOT, help="parent folder (default ./progression-loop)")
@@ -706,25 +697,26 @@ def build_parser():
     p.set_defaults(run=cmd_start)
 
     p = sub.add_parser("lap", parents=[common], help="record the end of a block and print the clock")
-    p.add_argument("--block", required=True, help="open, quiz, lesson, reflect or produce")
+    p.add_argument("--block", required=True, help="open, recall, lesson, reflect or produce")
     p.set_defaults(run=cmd_lap)
 
-    p = sub.add_parser("quiz", parents=[common], help="save the quiz result and its weak spots")
+    p = sub.add_parser("recall", parents=[common], help="save the recall round and the ideas to revisit")
     p.add_argument("--asked", type=int)
-    p.add_argument("--score", type=float)
-    p.add_argument("--missed", action="append", default=[], metavar="[DAY:]IDEA", help="a missed idea; repeatable")
+    p.add_argument("--recalled", type=int, help="questions where the core idea came back")
+    p.add_argument("--partly", type=int, default=0, help="questions where part of it came back")
+    p.add_argument("--not-yet", action="append", default=[], metavar="[DAY:]IDEA", help="an idea that did not come back yet; repeatable")
     p.add_argument("--unasked", action="append", default=[], metavar="[DAY:]IDEA", help="an item left unanswered; repeatable")
-    p.add_argument("--correct", action="append", default=[], metavar="IDEA", help="a weak spot answered correctly; repeatable")
+    p.add_argument("--held", action="append", default=[], metavar="IDEA", help="an idea from the revisit list that came back; repeatable")
     p.add_argument("--question", action="append", default=[], help="a question that was asked, so it is never repeated")
-    p.add_argument("--data", help="JSON with asked, score, missed, unasked, correct_reviews, questions (file or -)")
-    p.set_defaults(run=cmd_quiz)
+    p.add_argument("--data", help="JSON with asked, recalled, partly, not_yet, unasked, held, questions (file or -)")
+    p.set_defaults(run=cmd_recall)
 
-    p = sub.add_parser("weak", parents=[common], help="add, review or list weak spots")
+    p = sub.add_parser("revisit", parents=[common], help="add, review or list the ideas to revisit")
     p.add_argument("action", choices=("add", "review", "list"))
     p.add_argument("--idea")
     p.add_argument("--day", type=int, help="the day that taught the idea")
-    p.add_argument("--result", choices=("correct", "missed"), default="correct")
-    p.set_defaults(run=cmd_weak)
+    p.add_argument("--result", choices=("recalled", "not_yet"), default="recalled")
+    p.set_defaults(run=cmd_revisit)
 
     p = sub.add_parser("close", parents=[common], help="close the session and store the learner's work")
     p.add_argument("--reflection")
@@ -733,9 +725,9 @@ def build_parser():
     p.add_argument("--sentence", help="compression: one sentence")
     p.add_argument("--sketch", help="compression: the sketch, described in words")
     p.add_argument("--question", help="compression: one open question")
-    p.add_argument("--seed", action="append", default=[], help="a quiz seed for later days; repeatable")
+    p.add_argument("--seed", action="append", default=[], help="an idea or contrast worth asking about on later days; repeatable")
     p.add_argument("--minutes", type=float, help="minutes used, when the timer is off or self-reported")
-    p.add_argument("--data", help="JSON with reflection, output, feedback, compression, quiz_seeds (file or -)")
+    p.add_argument("--data", help="JSON with reflection, output, feedback, compression, recall_seeds (file or -)")
     p.set_defaults(run=cmd_close)
 
     p = sub.add_parser("skip", parents=[common], help="mark a lesson day skipped")
@@ -756,13 +748,14 @@ def build_parser():
     p.add_argument("pairs", nargs="+", metavar="key=value")
     p.set_defaults(run=cmd_set)
 
-    p = sub.add_parser("final", parents=[common], help="save the final quiz and set the review plan (1, 3, 7, 30 days)")
+    p = sub.add_parser("final", parents=[common], help="save the final review and set the dates to come back (1, 3, 7, 30 days)")
     p.add_argument("--asked", type=int)
-    p.add_argument("--score", type=float)
-    p.add_argument("--data", help="JSON with asked, score, by_day, strongest, weakest (file or -)")
+    p.add_argument("--recalled", type=int)
+    p.add_argument("--partly", type=int, default=0)
+    p.add_argument("--data", help="JSON with asked, recalled, partly, by_day, holding, to_revisit (file or -)")
     p.set_defaults(run=cmd_final)
 
-    p = sub.add_parser("status", parents=[common], help="day, streak, average score, weak spots, minutes")
+    p = sub.add_parser("status", parents=[common], help="day, sessions done, minutes, ideas to revisit")
     p.add_argument("--json", action="store_true")
     p.set_defaults(run=cmd_status)
     return parser
