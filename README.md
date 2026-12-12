@@ -6,7 +6,7 @@ An agent skill that teaches any topic as a short daily course.
 
 ## Skills
 
-- **`progression-loop`**: say "teach me X over 7 days". The agent asks a few starting questions, proposes a day-by-day plan, then runs one 15-minute session a day: recall of earlier days, one idea taught through a story, a reflection, and a short piece you write yourself. It keeps a record in a file in your folder, draws a progress map, times the session, and ends with a final review and dates to come back. No points, no streaks: it tells you what came back, what is "not yet", and when that idea returns.
+- **`progression-loop`**: say "teach me X over 7 days". The agent asks a few starting questions, proposes a day-by-day plan, then runs one 15-minute session a day: recall of earlier days, one idea taught through a story, a reflection, and a short piece you write yourself. It keeps a record in a file in your folder, draws a progress map, times the session, and ends with a final review and dates to come back. It tells you what came back, what is "not yet", and when that idea returns.
 
 ## How to use
 
