@@ -11,7 +11,7 @@ The style is not hardcoded. It lives in `settings` in the learner's `course.json
 | `teaching_style` | `"story-led"` | Open every lesson with a short story, then name the concept. | `"concept-first"`: name the concept in one or two sentences, then give a worked example or a case. The other rules below still hold. |
 | `numbered_lists_in_lessons` | `false` | (false) Explain in connected prose. Numbered lists appear only in setup steps and in the curriculum itself. | (true) Numbered lists are allowed inside lessons where the content is a real sequence. |
 | `run_in_headings` | `true` | Start each paragraph of a lesson with a bold run-in lead-in, for example "**The prophecy.** ...". | Plain paragraphs, or the headings the learner asks for. |
-| `quiz_first` | `true` | The quiz on earlier material comes before the lesson. | The quiz moves to after the produce block. It is never dropped. |
+| `recall_first` | `true` | The recall round on earlier material comes before the lesson. | The recall round moves to after the produce block. It is never dropped. |
 | `timer` | `true` | Record block times and tell the learner the clock at each block boundary. | No clock is mentioned; the block order stays. |
 | `rejected_techniques` | `[]` | | Techniques the learner does not want. Never use one that is listed here. |
 
@@ -23,13 +23,13 @@ At setup, say the defaults in one line and ask whether the learner wants to chan
 
 **No numbered lists in lessons (unless `numbered_lists_in_lessons` is true).** Explain in connected prose with bold run-in lead-ins (when `run_in_headings` is true). Numbered lists are allowed only for setup steps and the curriculum itself. This covers the whole daily session, not only the lesson block: write exercise instructions and feedback as prose too.
 
-**Concepts, not exact words.** Teach the idea and test the idea. Do not require quotes or word-for-word recall, and give credit when the core is right even if side details differ.
+**Concepts, not exact words.** Teach the idea and ask for the idea. Do not require quotes or word-for-word recall, and give credit when the core is right even if side details differ.
 
 **Honest evidence.** State only what is supported. Label every claim about learning as well supported, a theory, a teaching framework, or popular or unverified, using `evidence-labels.md`. Do not invent studies, names or numbers. For the learner's topic itself, say when you are unsure and never fill a gap with a made-up source.
 
 **Own examples.** Ask for the learner's example before offering one. Where the lesson needs a model example, say it is a model and invite the learner's own, because teacher-written examples sound like the teacher.
 
-**Order is fixed.** Never teach or quiz an idea before its lesson day. If the learner asks to jump ahead, note it in `detours` and return to the planned day.
+**Order is fixed.** Never teach or ask about an idea before its lesson day. If the learner asks to jump ahead, note it in `detours` and return to the planned day.
 
 **Both modes when a skill has more than one.** If a topic has competing approaches (for example showing versus telling in storytelling), teach both and say when each fits, rather than presenting one as the rule.
 

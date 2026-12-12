@@ -22,11 +22,11 @@ The brain runs several memory systems in parallel, and procedural memory follows
 
 Use these when you shape the curriculum and the exercises. They restate the table above and the edge cases in `session-template.md`.
 
-**Mostly facts and concepts (semantic).** Story first, hooks, situational quizzes, spaced review of weak spots. This is the default course.
+**Mostly facts and concepts (semantic).** Story first, hooks, situational recall questions, spaced return of the ideas on the revisit list. This is the default course.
 
 **Mostly personal events and places (episodic).** Ask for sensory and personal detail, have the learner retell it as a narrative, and review it.
 
-**Mostly a skill (procedural: motor, writing, sight-reading, a programming language).** Add deliberate practice: targeted reps at the edge of ability with immediate feedback, spaced across days, and a focus on weaknesses. Quiz on technique, not only on facts. Have the learner slow down before the pattern they default to. Raise difficulty as automaticity arrives. See Step 10 in `loop-steps.md`.
+**Mostly a skill (procedural: motor, writing, sight-reading, a programming language).** Add deliberate practice: targeted reps at the edge of ability with immediate feedback, spaced across days, and a focus on weaknesses. Ask about technique, not only about facts. Have the learner slow down before the pattern they default to. Raise difficulty as automaticity arrives. See Step 10 in `loop-steps.md`.
 
 **Memory-heavy material (names, vocabulary, routes).** Use spaced retrieval and meaning-based hooks. Offer, but do not require, mnemonics such as chaining or a memory palace, and say which kind of material they suit: a palace or a chain anchors an exact ordered sequence, such as a speech; it does not deepen understanding. If the learner rejects a technique, record it in `settings.rejected_techniques` and stop using it.
 

@@ -1,91 +1,70 @@
-# Final quiz and certificate
+# Final review
 
-Read this after the last lesson day is closed. Read `../references/quiz-rules.md` first: every quiz rule still holds (new situations, no repeats, retrieve before help, grade the core, halves allowed).
+Read this after the last lesson day is closed, together with `../references/recall-rules.md`. All its rules hold, the tone rules first: this is a map of what holds and what to revisit, never a verdict.
 
-## Before the quiz
+## Build it
 
-Run `update_record.py status` and read `course.json`. List for yourself: the idea of every taught day, the questions already asked (never repeat one), every weak spot and its last result, and any day marked `skipped` (its idea is not examined).
+Read `course.json`: every taught idea, the questions already asked (never repeat one), the revisit list. Skipped days are left out.
 
-Tell the learner in two sentences what is coming: 10 to 15 questions across all days, and that the score is not a pass or fail but a map of what to review. If they want to skip it, say it stays open and offer it again at the next return.
+- 10 to 15 questions; at least one per taught day.
+- Extra questions go to ideas on the revisit list and to transfer: a new situation, not a repeat.
+- Mix the types and mix the days.
+- For a skill topic, include small reps and questions on technique.
 
-## Building the quiz
+Tell the learner what is coming in two sentences. Ask in small groups, wait, give no hint before an attempt, and say after each group what came back.
 
-- **Length.** 10 to 15 questions. Shorter courses sit near 10.
-- **Coverage.** At least one question for every taught day.
-- **Weighting.** Extra questions go to ideas the learner missed earlier (the `weak_spots` list) and to transfer questions: a new situation, not a repeat.
-- **Types, mixed.** Situational case, explain-back, spot-the-error, predict-the-outcome, "what is the difference between X and Y", and transfer from another domain.
-- **Order.** Mix the days; do not walk through the course in order.
-- **For a skill topic.** Include small reps and questions on technique, not only on facts.
-
-Keep a private tally while you ask: for each question, the day it belongs to and the score (1, 0.5 or 0).
-
-## Running it
-
-Ask the questions one at a time or in small groups, wait for the answers, give no hints before an attempt, and grade at the end of each group in one line per question. Concede a disputed grade in the same turn when the learner is right.
-
-## The report
-
-Give the learner the report in this layout. Fill the brackets; keep the plain wording.
+## Report
 
 ```markdown
-## Final quiz: [topic]
+## Final review: [topic]
 
-**Score.** [score] of [asked]. This is a map of what to review, not a pass or fail.
+**What came back.** [recalled] of [asked], [partly] partly.
+
+**Holding well.** [idea], [idea], [idea]: one line on what the answers showed.
+
+**To revisit.** [idea], [idea], [idea]: one line each on what to add.
 
 **By day.**
 
-| Day | Idea | Score |
+| Day | Idea | Came back |
 | --- | --- | --- |
 | 1 | [idea] | [x] of [n] |
-| 2 | [idea] | [x] of [n] |
 
-**Strongest ideas.** [idea], [idea], [idea]: one line on what the answers showed.
-
-**Ideas to review.** [idea], [idea], [idea]: one line each on what was missing.
-
-**Spaced review plan.** Come back on [date +1], [date +3], [date +7] and [date +30].
-Review only what is fading: if an idea comes easily, skip it.
-For each review, ask for a quick-fire round on the ideas above.
+**Come back on** [date +1], [date +3], [date +7] and [date +30].
+Revisit only what is fading: if an idea comes easily, skip it.
 ```
 
-Name three strongest and three weakest ideas; with fewer than six taught ideas, name as many as make sense.
+Name up to three ideas in each list. No percentages, no pass or fail.
 
-## Saving it
+## Save it
 
 ```bash
 python3 <scripts>/update_record.py final --data - <<'JSON'
 {
-  "asked": 12,
-  "score": 9.5,
-  "by_day": [{"day": 1, "asked": 2, "score": 2}, {"day": 2, "asked": 2, "score": 1.5}],
-  "strongest": ["idea", "idea", "idea"],
-  "weakest": ["idea", "idea", "idea"]
+  "asked": 12, "recalled": 9, "partly": 2,
+  "by_day": [{"day": 1, "asked": 2, "recalled": 2}],
+  "holding": ["idea", "idea", "idea"],
+  "to_revisit": ["idea", "idea", "idea"]
 }
 JSON
 ```
 
-The command stores the result under `final` and sets `review_plan` to 1, 3, 7 and 30 days after today. For each idea missed in the final, also run `update_record.py weak add --idea "..." --day N`, then redraw the map with `render_map.py`.
+This sets `review_plan` to 1, 3, 7 and 30 days from today. For each idea to revisit, run `update_record.py revisit add --idea "..." --day N`, then `render_map.py`.
 
-When the learner returns on a review date, read `course.json`, run a quick-fire round on the weakest ideas and any weak spot that is due, and record the results with `weak review`.
+When the learner returns on one of those dates, run a quick recall round on the revisit list and record it with `revisit review`.
 
-## Certificate
+## Course record (optional)
 
-Offer the certificate after the report; it is a record of work done, not a qualification. Use only facts from `course.json`, and quote the learner's own compression sentences only back to the learner, in their own chat or their own course folder.
+If the learner wants a keepsake, write `course-record.md` in their course folder and nowhere else, from facts in `course.json` only:
 
 ```markdown
 # [Topic]: course record
 
 [days done] of [days planned] sessions · [total minutes] minutes · finished [date]
 
-**What was covered.** [one line listing each day's idea]
+**Covered.** [each day's idea]
 
-**Final quiz.** [score] of [asked]
-
-**In the learner's own words.** [one or two of the learner's compression sentences]
+**In my own words.** [one or two of the learner's compression sentences]
 
 **Next reviews.** [date], [date], [date], [date]
-
-A record of a self-paced course run with the Progression Loop. Not a formal qualification.
 ```
-
-If the learner wants it as a file, write it to `certificate.md` in their course folder and nowhere else.

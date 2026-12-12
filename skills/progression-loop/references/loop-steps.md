@@ -14,15 +14,15 @@ Every claim here carries a label in `evidence-labels.md`. When you teach one of 
 
 ## The loop at a glance
 
-The Progression Loop is a daily 15-minute cycle: quiz yourself on earlier material, learn one idea through a story, make it yours, compress it, sleep, and review only what is fading. Every pass reviews the days before it, so the loop keeps itself going.
+The Progression Loop is a daily 15-minute cycle: recall earlier material from memory, learn one idea through a story, make it yours, compress it, sleep, and review only what is fading. Every pass reviews the days before it, so the loop keeps itself going.
 
-**Time budget.** The method's own budget is quiz 3 minutes, lesson 10 minutes, reflection and writing 2 minutes. The skill's daily session uses a finer split of the same 15 minutes (open 1, quiz 3, lesson 6, reflect 2, produce 3); see `session-template.md`. The step headings below keep the method's own minutes.
+**Time budget.** The method's own budget is recall 3 minutes, lesson 10 minutes, reflection and writing 2 minutes. The skill's daily session uses a finer split of the same 15 minutes (open 1, recall 3, lesson 6, reflect 2, produce 3); see `session-template.md`. The step headings below keep the method's own minutes.
 
 **The ten steps.**
 
 1. Set the window: protect 15 undistracted minutes.
 2. Open with the map: see where today's idea sits among the others.
-3. Quiz first: retrieve before you relearn (active recall, spaced repetition, interleaving).
+3. Recall first: retrieve before you relearn (active recall, spaced repetition, interleaving).
 4. Learn through a story: the story of the domain, then the concept.
 5. Hook it in: personal, sensory, emotional, generation (elaborative encoding, dual coding).
 6. Push back: argue with the idea until your schema adjusts (accommodation).
@@ -53,7 +53,7 @@ Each step has what to do, why it works, and the core techniques built into it.
 
 **Core techniques.** Schema building at course level. A sketch of relationships beats a list, because the brain stores webs, not numbered files.
 
-### Step 3: Quiz first (3 minutes)
+### Step 3: Recall first (3 minutes)
 
 **Do.** Before any new lesson, answer a few questions from earlier sessions with no notes. Make them situational and unpredictable ("Your friend is moving to Tokyo and wants to learn Japanese fast; which technique do you tell her first?"), not "list the four hooks." Draw from all earlier sessions, not just yesterday's.
 
@@ -75,7 +75,7 @@ Each step has what to do, why it works, and the core techniques built into it.
 
 **Checking internalization.** Recalling the shape of your handwritten page is a scaffold if the image triggers the concept and you can then explain it in new words, and a crutch if the page is the only way in. Because people rarely recall word for word, the better test is transfer: can you use the idea on a problem you have not seen?
 
-**Grading.** Grade the core, not the trivia. Banquet hall versus church does not matter if the idea (Simonides used spatial memory to identify the dead) is intact.
+**Reading an answer.** Look for the core, not the trivia. Banquet hall versus church does not matter if the idea (Simonides used spatial memory to identify the dead) is intact.
 
 ### Step 4: Learn through a story (10 minutes)
 
@@ -147,7 +147,7 @@ Stories that work as openers are collected in the story bank in `teaching-style.
 
 ### Step 9: Sleep on it
 
-**Do.** Finish the session, then hold tomorrow's two or three quiz questions in mind without writing the answers. Then sleep a full night.
+**Do.** Finish the session, then hold tomorrow's two or three recall questions in mind without writing the answers. Then sleep a full night.
 
 **Why.** Memories stay fragile until sleep consolidates them: the hippocampus replays them and gradually integrates them into the neocortex, coordinated by slow oscillations, sleep spindles and hippocampal ripples. Learning after a night of sleep deprivation is worse, and an all-nighter skips the transfer, so cramming leaves memories that dissolve under pressure.
 
@@ -203,7 +203,7 @@ One 2019 study suggests learning is fastest when you succeed around 85% of the t
 
 **For a new, unfamiliar domain.** Spend the first sessions on the story, the map and prerequisite chunks, not on recalling details you have no place to hang. That is the same move as the story-first step: it lowers the dose until a schema exists.
 
-**When the quiz goes badly.** If you miss more than about half of a session's questions, treat it as a signal to reduce the dose, not to push harder. Move those items back to the daily box and re-teach them with a story.
+**When recall is hard.** If more than about half of a session's questions do not come back, treat it as a signal to reduce the dose, not to push harder. Move those items back to the daily box and re-teach them with a story.
 
 **For skills.** Increase difficulty as automaticity arrives, which is how deliberate practice avoids the plateau. The opposite failure is repeating only what you can already do.
 
