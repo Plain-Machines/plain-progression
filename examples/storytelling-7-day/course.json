@@ -9,9 +9,9 @@
     "teaching_style": "story-led",
     "numbered_lists_in_lessons": false,
     "run_in_headings": true,
-    "quiz_first": true,
     "timer": true,
-    "rejected_techniques": []
+    "rejected_techniques": [],
+    "recall_first": true
   },
   "curriculum": [
     {
@@ -107,11 +107,11 @@
         "sketch": "Sample text. The sketch, described in words.",
         "question": "Sample text. One open question."
       },
-      "quiz_seeds": [
-        "log vs story"
-      ],
       "minutes_used": 16,
-      "ended_at": "2026-12-12T07:16:05+00:00"
+      "ended_at": "2026-12-12T07:16:05+00:00",
+      "recall_seeds": [
+        "log vs story"
+      ]
     },
     {
       "day": 2,
@@ -125,21 +125,11 @@
           "elapsed_min": 0.8
         },
         {
-          "block": "quiz",
+          "block": "recall",
           "at": "2026-12-13T07:03:40+00:00",
           "elapsed_min": 3.7
         }
       ],
-      "quiz": {
-        "asked": 3,
-        "score": 2.5,
-        "missed": [
-          "log vs story"
-        ],
-        "questions": [
-          "A friend tells a trip story that is a list of events. What is missing?"
-        ]
-      },
       "reflection": "Sample text. In a real course this field holds the learner's own words.",
       "output": "Sample text. In a real course this field holds the learner's own words.",
       "feedback": "Sample text. One thing that worked, and one change.",
@@ -149,7 +139,18 @@
         "question": "Sample text. One open question."
       },
       "minutes_used": 15,
-      "ended_at": "2026-12-13T07:15:20+00:00"
+      "ended_at": "2026-12-13T07:15:20+00:00",
+      "recall": {
+        "asked": 3,
+        "recalled": 2,
+        "partly": 1,
+        "not_yet": [
+          "log vs story"
+        ],
+        "questions": [
+          "A friend tells a trip story that is a list of events. What is missing?"
+        ]
+      }
     },
     {
       "day": 3,
@@ -165,17 +166,17 @@
       ]
     }
   ],
-  "weak_spots": [
+  "revisit": [
     {
       "idea": "log vs story",
-      "first_missed": "2026-12-13",
+      "first_noted": "2026-12-13",
       "day": 1,
       "due": [
         "2026-12-14",
         "2026-12-16",
         "2026-12-20"
       ],
-      "last_result": "missed"
+      "last_result": "not_yet"
     }
   ],
   "detours": [],
