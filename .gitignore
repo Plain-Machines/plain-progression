@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+
+# A learner's own course folders. Their words stay on their machine.
+/progression-loop/
+
+# Source notes that are not part of the skill
+/docs/
