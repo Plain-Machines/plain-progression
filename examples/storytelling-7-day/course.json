@@ -1,0 +1,183 @@
+{
+  "topic": "Storytelling",
+  "slug": "storytelling",
+  "goal": "Tell true stories at work and in travel writing",
+  "level_at_start": "beginner",
+  "settings": {
+    "days": 7,
+    "minutes_per_day": 15,
+    "teaching_style": "story-led",
+    "numbered_lists_in_lessons": false,
+    "run_in_headings": true,
+    "quiz_first": true,
+    "timer": true,
+    "rejected_techniques": []
+  },
+  "curriculum": [
+    {
+      "day": 1,
+      "title": "What makes a story",
+      "idea": "Transformation",
+      "exercise": "Retell a trip as a story",
+      "builds_on": []
+    },
+    {
+      "day": 2,
+      "title": "Structure",
+      "idea": "Beginning, turn, end",
+      "exercise": "Outline one true story in three beats",
+      "builds_on": [
+        1
+      ]
+    },
+    {
+      "day": 3,
+      "title": "Stakes",
+      "idea": "What could be lost",
+      "exercise": "Add the stakes to yesterday's outline",
+      "builds_on": [
+        1,
+        2
+      ]
+    },
+    {
+      "day": 4,
+      "title": "Showing and telling",
+      "idea": "Two modes and when each fits",
+      "exercise": "Write one moment both ways",
+      "builds_on": [
+        2
+      ]
+    },
+    {
+      "day": 5,
+      "title": "Detail",
+      "idea": "One concrete detail carries a scene",
+      "exercise": "Rewrite a paragraph around one detail",
+      "builds_on": [
+        4
+      ]
+    },
+    {
+      "day": 6,
+      "title": "The listener",
+      "idea": "Cut what does not serve the change",
+      "exercise": "Cut a story to half its length",
+      "builds_on": [
+        1,
+        3
+      ]
+    },
+    {
+      "day": 7,
+      "title": "Putting it together",
+      "idea": "A full story from a true event",
+      "exercise": "Tell a two-minute true story",
+      "builds_on": [
+        2,
+        3,
+        5,
+        6
+      ]
+    }
+  ],
+  "sessions": [
+    {
+      "day": 1,
+      "date": "2026-12-12",
+      "status": "done",
+      "started_at": "2026-12-12T07:00:00+00:00",
+      "laps": [
+        {
+          "block": "open",
+          "at": "2026-12-12T07:01:10+00:00",
+          "elapsed_min": 1.2
+        },
+        {
+          "block": "lesson",
+          "at": "2026-12-12T07:10:40+00:00",
+          "elapsed_min": 10.7
+        }
+      ],
+      "reflection": "Sample text. In a real course this field holds the learner's own words.",
+      "output": "Sample text. In a real course this field holds the learner's own words.",
+      "feedback": "Sample text. One thing that worked, and one change.",
+      "compression": {
+        "sentence": "Sample text. The idea in one sentence.",
+        "sketch": "Sample text. The sketch, described in words.",
+        "question": "Sample text. One open question."
+      },
+      "quiz_seeds": [
+        "log vs story"
+      ],
+      "minutes_used": 16,
+      "ended_at": "2026-12-12T07:16:05+00:00"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-13",
+      "status": "done",
+      "started_at": "2026-12-13T07:00:00+00:00",
+      "laps": [
+        {
+          "block": "open",
+          "at": "2026-12-13T07:00:50+00:00",
+          "elapsed_min": 0.8
+        },
+        {
+          "block": "quiz",
+          "at": "2026-12-13T07:03:40+00:00",
+          "elapsed_min": 3.7
+        }
+      ],
+      "quiz": {
+        "asked": 3,
+        "score": 2.5,
+        "missed": [
+          "log vs story"
+        ],
+        "questions": [
+          "A friend tells a trip story that is a list of events. What is missing?"
+        ]
+      },
+      "reflection": "Sample text. In a real course this field holds the learner's own words.",
+      "output": "Sample text. In a real course this field holds the learner's own words.",
+      "feedback": "Sample text. One thing that worked, and one change.",
+      "compression": {
+        "sentence": "Sample text. The idea in one sentence.",
+        "sketch": "Sample text. The sketch, described in words.",
+        "question": "Sample text. One open question."
+      },
+      "minutes_used": 15,
+      "ended_at": "2026-12-13T07:15:20+00:00"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-14",
+      "status": "in_progress",
+      "started_at": "2026-12-14T07:00:00+00:00",
+      "laps": [
+        {
+          "block": "produce",
+          "at": "2026-12-14T07:17:30+00:00",
+          "elapsed_min": 17.5
+        }
+      ]
+    }
+  ],
+  "weak_spots": [
+    {
+      "idea": "log vs story",
+      "first_missed": "2026-12-13",
+      "day": 1,
+      "due": [
+        "2026-12-14",
+        "2026-12-16",
+        "2026-12-20"
+      ],
+      "last_result": "missed"
+    }
+  ],
+  "detours": [],
+  "final": null
+}

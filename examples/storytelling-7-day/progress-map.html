@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storytelling: progress map</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --ink: #1f2328; --muted: #55606c; --line: #c3cad2; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171b; --ink: #e9ebee; --muted: #a7b0bb; --line: #3b424c; } }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; }
+  svg { max-width: 100%; height: auto; display: block; }
+  dl { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 20px 0; }
+  dt { color: var(--muted); font-size: 13px; }
+  dd { margin: 0; font-size: 18px; font-weight: 700; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<div class="scroll">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 978 520" width="978" height="520" role="img" aria-labelledby="pl-title pl-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="pl-title">Progress map: Storytelling</title>
+  <desc id="pl-desc">Day 3 of 7 · Streak 2 days · Average quiz score 83% (2.5 of 3). day 1 What makes a story: done; day 2 Structure: done; day 3 Stakes: today; day 4 Showing and telling: upcoming; day 5 Detail: upcoming; day 6 The listener: upcoming; day 7 Putting it together: upcoming.</desc>
+  <!--
+    Progress map template for the Progression Loop skill.
+
+    scripts/render_map.py fills the {{PLACEHOLDERS}}. Where scripts cannot run,
+    draw the same layout by hand from this file:
+
+    - One card per day, in order, left to right, wrapping into rows.
+    - Every card carries text: "DAY n", its state in words (Done, Today,
+      Upcoming, Skipped), the title, the idea, what it builds on, and on done
+      days the quiz score ("Quiz 2.5 of 3"). Never rely on color alone.
+    - Card classes: "card done" (filled), "card today" (accent outline),
+      "card upcoming" (plain), "card skipped" (dashed).
+    - A day with a review due today or overdue gets the flag and "Review due".
+    - Links run from the earlier idea to the day that builds on it.
+    - Header: topic, then "Day N of total · Streak · Average quiz score".
+    - Keep every text size at 11.5px or more.
+
+    One card, written by hand (x and y are the card's top-left corner):
+
+    <g transform="translate(x,y)">
+      <rect class="card today" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 3</text>
+      <text class="state today-text" x="196" y="21" text-anchor="end">Today</text>
+      <text class="title" x="12" y="42">Title of the day</text>
+      <text class="idea" x="12" y="78">Idea: the one idea</text>
+      <text class="meta" x="12" y="108">Builds on day 1, 2</text>
+      <text class="meta" x="12" y="126">Quiz 2.5 of 3</text>
+    </g>
+  -->
+  <style>
+    svg {
+      color-scheme: light dark;
+      --bg: #fbfaf7; --ink: #1f2328; --muted: #55606c; --card: #ffffff; --line: #c3cad2;
+      --done-fill: #e2f1e6; --done-line: #2b7a4b; --accent: #a94e08; --link: #76808c; --flag: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg: #15171b; --ink: #e9ebee; --muted: #a7b0bb; --card: #1e2228; --line: #3b424c;
+        --done-fill: #1b3a29; --done-line: #74d19b; --accent: #f2a55f; --link: #8f99a5; --flag: #ff8f85;
+      }
+    }
+    .bg { fill: var(--bg); }
+    .heading { fill: var(--ink); font-size: 20px; font-weight: 700; }
+    .subhead { fill: var(--muted); font-size: 13.5px; }
+    .card { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+    .card.done { fill: var(--done-fill); stroke: var(--done-line); }
+    .card.today { stroke: var(--accent); stroke-width: 3; }
+    .card.skipped { stroke-dasharray: 6 5; }
+    .label { fill: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; }
+    .state { fill: var(--muted); font-size: 11.5px; font-weight: 600; }
+    .state.done-text { fill: var(--done-line); }
+    .state.today-text { fill: var(--accent); }
+    .title { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+    .idea { fill: var(--ink); font-size: 12px; }
+    .meta { fill: var(--muted); font-size: 11.5px; }
+    .due { fill: var(--flag); font-size: 11.5px; font-weight: 700; }
+    .flag { fill: var(--flag); stroke: var(--flag); stroke-width: 1.5; stroke-linejoin: round; }
+    .check { fill: none; stroke: var(--done-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .link { fill: none; stroke: var(--link); stroke-width: 1.5; stroke-linejoin: round; }
+    .arrowhead { fill: var(--link); }
+    .legend { fill: var(--muted); font-size: 11.5px; }
+  </style>
+  <defs>
+    <marker id="pl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="arrowhead" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="978" height="520"/>
+  <text class="heading" x="28" y="38">Storytelling</text>
+  <text class="subhead" x="28" y="60">Day 3 of 7 · Streak 2 days · Average quiz score 83% (2.5 of 3)</text>
+  <g id="links"><path class="link" d="M236 174.0 H263" marker-end="url(#pl-arrow)"><title>Day 2 builds on day 1</title></path>
+    <path class="link" d="M132.0 106 V96 H608.0 V103" marker-end="url(#pl-arrow)"><title>Day 3 builds on day 1</title></path>
+    <path class="link" d="M474 174.0 H501" marker-end="url(#pl-arrow)"><title>Day 3 builds on day 2</title></path>
+    <path class="link" d="M370.0 106 V88 H846.0 V103" marker-end="url(#pl-arrow)"><title>Day 4 builds on day 2</title></path>
+    <path class="link" d="M846.0 242 V300 H97.3 V307" marker-end="url(#pl-arrow)"><title>Day 5 builds on day 4</title></path>
+    <path class="link" d="M132.0 242 V292 H335.3 V307" marker-end="url(#pl-arrow)"><title>Day 6 builds on day 1</title></path>
+    <path class="link" d="M573.3 242 V284 H404.7 V307" marker-end="url(#pl-arrow)"><title>Day 6 builds on day 3</title></path>
+    <path class="link" d="M370.0 242 V276 H608.0 V307" marker-end="url(#pl-arrow)"><title>Day 7 builds on day 2</title></path>
+    <path class="link" d="M642.7 242 V268 H660.0 V307" marker-end="url(#pl-arrow)"><title>Day 7 builds on day 3</title></path>
+    <path class="link" d="M166.7 310 V260 H556.0 V307" marker-end="url(#pl-arrow)"><title>Day 7 builds on day 5</title></path>
+    <path class="link" d="M474 378.0 H501" marker-end="url(#pl-arrow)"><title>Day 7 builds on day 6</title></path></g>
+  <g id="nodes"><g transform="translate(28,106)">
+      <rect class="card done" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 1</text>
+      <text class="state done-text" x="196" y="21" text-anchor="end">Done</text>
+      <path class="check" d="M152 17 l4 4 l7 -8"/>
+      <text class="title" x="12" y="42">What makes a story</text>
+      <text class="idea" x="12" y="61">Idea: Transformation</text>
+      <text class="meta" x="12" y="108">Starting point</text>
+      <text class="meta" x="12" y="126">No quiz this day</text>
+      <path class="flag" d="M116 114 v14 M116 115 l10 3.5 l-10 3.5 z"><title>Review due: log vs story</title></path>
+      <text class="due" x="131" y="126">Review due</text>
+      </g>
+    <g transform="translate(266,106)">
+      <rect class="card done" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 2</text>
+      <text class="state done-text" x="196" y="21" text-anchor="end">Done</text>
+      <path class="check" d="M152 17 l4 4 l7 -8"/>
+      <text class="title" x="12" y="42">Structure</text>
+      <text class="idea" x="12" y="61">Idea: Beginning, turn, end</text>
+      <text class="meta" x="12" y="108">Builds on day 1</text>
+      <text class="meta" x="12" y="126">Quiz 2.5 of 3</text>
+      </g>
+    <g transform="translate(504,106)">
+      <rect class="card today" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 3</text>
+      <text class="state today-text" x="196" y="21" text-anchor="end">Today</text>
+      <text class="title" x="12" y="42">Stakes</text>
+      <text class="idea" x="12" y="61">Idea: What could be lost</text>
+      <text class="meta" x="12" y="108">Builds on day 1, 2</text>
+      </g>
+    <g transform="translate(742,106)">
+      <rect class="card upcoming" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 4</text>
+      <text class="state" x="196" y="21" text-anchor="end">Upcoming</text>
+      <text class="title" x="12" y="42">Showing and telling</text>
+      <text class="idea" x="12" y="61">Idea: Two modes and when each</text>
+      <text class="idea" x="12" y="76">fits</text>
+      <text class="meta" x="12" y="108">Builds on day 2</text>
+      </g>
+    <g transform="translate(28,310)">
+      <rect class="card upcoming" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 5</text>
+      <text class="state" x="196" y="21" text-anchor="end">Upcoming</text>
+      <text class="title" x="12" y="42">Detail</text>
+      <text class="idea" x="12" y="61">Idea: One concrete detail</text>
+      <text class="idea" x="12" y="76">carries a scene</text>
+      <text class="meta" x="12" y="108">Builds on day 4</text>
+      </g>
+    <g transform="translate(266,310)">
+      <rect class="card upcoming" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 6</text>
+      <text class="state" x="196" y="21" text-anchor="end">Upcoming</text>
+      <text class="title" x="12" y="42">The listener</text>
+      <text class="idea" x="12" y="61">Idea: Cut what does not serve</text>
+      <text class="idea" x="12" y="76">the change</text>
+      <text class="meta" x="12" y="108">Builds on day 1, 3</text>
+      </g>
+    <g transform="translate(504,310)">
+      <rect class="card upcoming" width="208" height="136" rx="10"/>
+      <text class="label" x="12" y="21">DAY 7</text>
+      <text class="state" x="196" y="21" text-anchor="end">Upcoming</text>
+      <text class="title" x="12" y="42">Putting it together</text>
+      <text class="idea" x="12" y="61">Idea: A full story from a true</text>
+      <text class="idea" x="12" y="76">event</text>
+      <text class="meta" x="12" y="108">Builds on day 2, 3, 5, 6</text>
+      </g></g>
+  <g id="legend" transform="translate(28,476)">
+    <rect class="card done" x="0" y="0" width="22" height="14" rx="3"/>
+    <text class="legend" x="29" y="11.5">Done</text>
+    <rect class="card today" x="84" y="0" width="22" height="14" rx="3"/>
+    <text class="legend" x="113" y="11.5">Today</text>
+    <rect class="card upcoming" x="172" y="0" width="22" height="14" rx="3"/>
+    <text class="legend" x="201" y="11.5">Upcoming</text>
+    <rect class="card skipped" x="282" y="0" width="22" height="14" rx="3"/>
+    <text class="legend" x="311" y="11.5">Skipped</text>
+    <path class="flag" d="M384 0 v14 M384 1 l10 3.5 l-10 3.5 z"/>
+    <text class="legend" x="401" y="11.5">Review due</text>
+    <path class="link" d="M494 7 h26" marker-end="url(#pl-arrow)"/>
+    <text class="legend" x="528" y="11.5">Builds on</text>
+  </g>
+</svg>
+
+</div>
+<dl><div><dt>Sessions done</dt><dd>2 of 7</dd></div><div><dt>Streak</dt><dd>2 days</dd></div><div><dt>Average quiz score</dt><dd>83%</dd></div><div><dt>Total minutes</dt><dd>31</dd></div></dl>
+<h2>Weak spots</h2>
+<div class="scroll"><table><thead><tr><th>Weak spot</th><th>Taught</th><th>Review dates</th><th>Last result</th><th></th></tr></thead><tbody><tr><td>log vs story</td><td>day 1</td><td>2026-12-14, 2026-12-16, 2026-12-20</td><td>missed</td><td>due now</td></tr></tbody></table></div>
+</main>
+</body>
+</html>
