@@ -37,7 +37,7 @@ You need [Claude Code](https://claude.com/claude-code) and Python 3 (standard li
 For one project, copy the skill folder into that project's `.claude/skills/`:
 
 ```bash
-git clone https://github.com/<owner>/plain-progression.git
+git clone https://github.com/Plain-Machines/plain-progression.git
 ```
 
 ```bash
